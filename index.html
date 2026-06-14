@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MeenFinance Tiger 🐯 - ระบบบัญชีรายรับ-รายจ่ายคู่รัก</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'apple-blue':      '#007aff',
+            'apple-pink':      '#ff2d55',
+            'apple-green':     '#34c759',
+            'apple-orange':    '#ff9500',
+            'apple-purple':    '#5856d6',
+            'apple-text':      '#1d1d1f',
+            'apple-secondary': '#86868b',
+            'apple-gold':      '#ffd60a',
+            'apple-border':    '#d2d2d7',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <!-- Custom Apple CSS -->
+  <link rel="stylesheet" href="css_apple.css">
+</head>
+
+<body class="bg-[#f5f5f7] font-sans min-h-screen">
+
+  <!-- ===== STICKY HEADER ===== -->
+  <header class="apple-glass sticky top-0 z-40 px-4 py-3">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🐯</span>
+        <div>
+          <h1 class="text-base font-bold text-apple-text leading-tight">MeenFinance Tiger</h1>
+          <p class="text-[10px] text-apple-secondary">ระบบบัญชีรายรับ-รายจ่ายคู่รัก v5.0</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button onclick="openTransactionModal('income')"
+          class="flex items-center gap-1 bg-apple-green text-white text-xs font-semibold px-3 py-2 rounded-xl hover:opacity-90 transition">
+          <i class="fa-solid fa-plus"></i> รายรับ
+        </button>
+        <button onclick="openTransactionModal('expense')"
+          class="flex items-center gap-1 bg-apple-pink text-white text-xs font-semibold px-3 py-2 rounded-xl hover:opacity-90 transition">
+          <i class="fa-solid fa-minus"></i> รายจ่าย
+        </button>
+        <button onclick="openBillModal()"
+          class="flex items-center gap-1 bg-apple-blue text-white text-xs font-semibold px-3 py-2 rounded-xl hover:opacity-90 transition">
+          <i class="fa-solid fa-receipt"></i> เพิ่มบิล
+        </button>
+        <button onclick="triggerGoogleSheetsSync()"
+          class="flex items-center gap-1 bg-white border border-apple-border text-apple-text text-xs font-semibold px-3 py-2 rounded-xl hover:bg-gray-50 transition">
+          <i class="fa-brands fa-google text-apple-blue"></i> Sync
+        </button>
+        <label
+          class="flex items-center gap-1 bg-white border border-apple-border text-apple-text text-xs font-semibold px-3 py-2 rounded-xl hover:bg-gray-50 transition cursor-pointer">
+          <i class="fa-solid fa-file-csv text-apple-green"></i> CSV
+          <input type="file" accept=".csv" onchange="importCSV(event)" class="hidden">
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-5">
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+      <!-- Card: คุณ -->
+      <div class="bg-white rounded-3xl p-5 apple-shadow">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 bg-blue-50 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-user-tie text-apple-blue text-sm"></i>
+          </div>
+          <span class="font-bold text-apple-text">คุณ (You)</span>
+        </div>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between">
+            <span class="text-apple-secondary">รายรับสุทธิ</span>
+            <span id="lblUserIncome" class="font-bold text-apple-green">+฿0</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-apple-secondary">รายจ่ายรวม</span>
+            <span id="lblUserExpense" class="font-bold text-apple-pink">-฿0</span>
+          </div>
+          <div class="border-t border-apple-border/50 pt-2 flex justify-between">
+            <span class="text-apple-secondary font-semibold">คงเหลือ/ออม</span>
+            <span id="lblUserSavings" class="font-bold text-apple-blue text-base">+฿0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card: แฟน -->
+      <div class="bg-white rounded-3xl p-5 apple-shadow">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 bg-pink-50 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-heart text-apple-pink text-sm"></i>
+          </div>
+          <span class="font-bold text-apple-text">แฟน (Partner)</span>
+        </div>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between">
+            <span class="text-apple-secondary">รายรับสุทธิ</span>
+            <span id="lblPartnerIncome" class="font-bold text-apple-green">+฿0</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-apple-secondary">รายจ่ายรวม</span>
+            <span id="lblPartnerExpense" class="font-bold text-apple-pink">-฿0</span>
+          </div>
+          <div class="border-t border-apple-border/50 pt-2 flex justify-between">
+            <span class="text-apple-secondary font-semibold">คงเหลือ/ออม</span>
+            <span id="lblPartnerSavings" class="font-bold text-apple-pink text-base">+฿0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card: รวม -->
+      <div class="bg-black rounded-3xl p-5 apple-shadow-lg">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-2xl">🐯</span>
+          <span class="font-bold text-white">ยอดออมรวมคู่รัก</span>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <p class="text-gray-500 text-[11px] mb-1">เงินออมสุทธิรวมเดือนนี้</p>
+            <p id="lblTotalMonthlySavings" class="font-bold text-apple-gold text-3xl">฿0</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-sm">
+            <div>
+              <p class="text-gray-500 text-[10px]">รายรับรวม</p>
+              <p id="lblIncomeTotal" class="text-apple-green font-bold">฿0</p>
+            </div>
+            <div>
+              <p class="text-gray-500 text-[10px]">รายจ่ายรวม</p>
+              <p id="lblExpenseTotal" class="text-apple-pink font-bold">฿0</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Income Table -->
+    <div class="bg-white rounded-3xl p-5 apple-shadow">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-bold text-apple-text flex items-center gap-2">
+            <i class="fa-solid fa-arrow-trend-up text-apple-green"></i> รายรับทั้งหมด
+          </h2>
+          <p id="lblIncomeCount" class="text-[11px] text-apple-secondary mt-0.5">ทั้งหมด 0 รายการ</p>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-[11px] text-apple-secondary border-b border-apple-border/50">
+              <th class="pb-2 text-left font-medium pr-3">วันที่</th>
+              <th class="pb-2 text-left font-medium pr-3">รายละเอียด</th>
+              <th class="pb-2 text-left font-medium pr-3">ผู้รับ</th>
+              <th class="pb-2 text-left font-medium pr-3">ประเภท</th>
+              <th class="pb-2 text-right font-medium pr-3">จำนวนสุทธิ</th>
+              <th class="pb-2 text-center font-medium">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="incomeTableBody" class="divide-y divide-apple-border/30"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Expense Table -->
+    <div class="bg-white rounded-3xl p-5 apple-shadow">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-bold text-apple-text flex items-center gap-2">
+            <i class="fa-solid fa-arrow-trend-down text-apple-pink"></i> รายจ่ายทั้งหมด
+          </h2>
+          <p id="lblExpenseCount" class="text-[11px] text-apple-secondary mt-0.5">ทั้งหมด 0 รายการ</p>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-[11px] text-apple-secondary border-b border-apple-border/50">
+              <th class="pb-2 text-left font-medium pr-3">วันที่</th>
+              <th class="pb-2 text-left font-medium pr-3">รายละเอียด</th>
+              <th class="pb-2 text-left font-medium pr-3">ผู้จ่าย</th>
+              <th class="pb-2 text-left font-medium pr-3">หมวดหมู่</th>
+              <th class="pb-2 text-right font-medium pr-3">จำนวน</th>
+              <th class="pb-2 text-center font-medium">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody" class="divide-y divide-apple-border/30"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Bills Checklist -->
+    <div class="bg-white rounded-3xl p-5 apple-shadow">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-bold text-apple-text flex items-center gap-2">
+            <i class="fa-solid fa-receipt text-apple-blue"></i> บิลและค่างวดประจำเดือน
+          </h2>
+          <p class="text-[11px] text-apple-secondary mt-0.5">เช็คบิลที่ชำระแล้วเพื่อรวมเข้ายอดรายจ่ายอัตโนมัติ</p>
+        </div>
+        <div class="flex items-center gap-4 text-sm">
+          <div class="text-center">
+            <p class="text-[10px] text-apple-secondary">ค้างชำระ</p>
+            <p id="lblUnpaidBillsTotal" class="font-bold text-apple-pink">฿0</p>
+          </div>
+          <div class="text-center">
+            <p class="text-[10px] text-apple-secondary">ชำระแล้ว</p>
+            <p id="lblPaidBillsTotal" class="font-bold text-apple-green">฿0</p>
+          </div>
+        </div>
+      </div>
+      <div id="billsChecklistContainer" class="space-y-2"></div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Monthly Trend -->
+      <div class="bg-white rounded-3xl p-5 apple-shadow">
+        <h2 class="font-bold text-apple-text mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-chart-line text-apple-purple"></i> แนวโน้มรายได้ vs รายจ่าย
+        </h2>
+        <div class="h-52">
+          <canvas id="monthlyTrendChart"></canvas>
+        </div>
+      </div>
+      <!-- Expense Proportion -->
+      <div class="bg-white rounded-3xl p-5 apple-shadow">
+        <h2 class="font-bold text-apple-text mb-1 flex items-center gap-2">
+          <i class="fa-solid fa-chart-pie text-apple-orange"></i> สัดส่วนรายจ่ายตามหมวด
+        </h2>
+        <p class="text-[11px] text-apple-secondary mb-3">
+          หมวดสูงสุด: <span id="lblMaxSpendCategory" class="font-semibold text-apple-text">-</span>
+        </p>
+        <div class="h-44">
+          <canvas id="expenseProportionChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tax Ledger -->
+    <div class="bg-white rounded-3xl p-5 apple-shadow">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-bold text-apple-text flex items-center gap-2">
+            <i class="fa-solid fa-stamp text-apple-orange"></i> ทะเบียนภาษีหัก ณ ที่จ่าย 3%
+          </h2>
+          <p class="text-[11px] text-apple-secondary mt-0.5">สะสมจากรายได้ฟรีแลนซ์ที่ถูกหักภาษีไว้</p>
+        </div>
+        <div class="flex gap-4 text-sm">
+          <div class="text-center">
+            <p class="text-[10px] text-apple-secondary">ยอดฟรีแลนซ์รวม</p>
+            <p id="lblTotalFreelanceAmt" class="font-bold text-apple-orange">฿0</p>
+          </div>
+          <div class="text-center">
+            <p class="text-[10px] text-apple-secondary">ภาษีหัก ณ ที่จ่ายรวม</p>
+            <p id="lblTotalWithholdingTax" class="font-bold text-apple-pink">฿0</p>
+          </div>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-[11px] text-apple-secondary border-b border-apple-border/50">
+              <th class="pb-2 text-left font-medium pr-3">วันที่</th>
+              <th class="pb-2 text-left font-medium pr-3">ผู้รับเงิน</th>
+              <th class="pb-2 text-left font-medium pr-3">รายละเอียด</th>
+              <th class="pb-2 text-right font-medium pr-3">ยอดก่อนหัก</th>
+              <th class="pb-2 text-right font-medium pr-3">ภาษีหัก 3%</th>
+              <th class="pb-2 text-right font-medium">รับสุทธิ</th>
+            </tr>
+          </thead>
+          <tbody id="taxLedgerBody" class="divide-y divide-apple-border/30"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Savings Calculator + AI Chat -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+      <!-- Savings Calculator -->
+      <div class="bg-white rounded-3xl p-5 apple-shadow">
+        <h2 class="font-bold text-apple-text mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-calculator text-apple-blue"></i> เครื่องคำนวณเป้าออมทรัพย์
+        </h2>
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">
+              เป้าออมส่วนกลางครอบครัว (บาท/เดือน)
+            </label>
+            <input type="number" id="txtTargetAmt" placeholder="เช่น 20000" oninput="runSavingsCalculator()"
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+          </div>
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">
+              เป้าออมส่วนตัว (บาท/เดือน)
+            </label>
+            <input type="number" id="txtTargetMonths" placeholder="เช่น 10000" oninput="runSavingsCalculator()"
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+          </div>
+          <div class="bg-gray-50 rounded-2xl p-3 space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-apple-secondary">เป้าหมายรวม/เดือน</span>
+              <span id="lblRequiredPerMonth" class="font-bold text-apple-text">฿0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-apple-secondary">ออมได้จริงเดือนนี้</span>
+              <span id="lblCurrentSavingsSpeed" class="font-bold text-apple-green">฿0</span>
+            </div>
+          </div>
+          <p id="lblCalculatorAdvice"
+            class="text-xs text-apple-secondary bg-yellow-50 border border-yellow-100 rounded-xl p-3 leading-relaxed">
+            กรุณาใส่เป้าหมายการออมเพื่อประเมินค่ะ
+          </p>
+        </div>
+      </div>
+
+      <!-- AI Chat: น้องมีน -->
+      <div class="bg-white rounded-3xl p-5 apple-shadow flex flex-col">
+        <h2 class="font-bold text-apple-text mb-3 flex items-center gap-2">
+          <span class="text-xl">🐯</span> น้องมีน AI ที่ปรึกษาการเงิน
+        </h2>
+        <div id="aiChatWindow"
+          class="flex-1 min-h-[12rem] max-h-64 overflow-y-auto custom-scrollbar space-y-3 mb-3 pr-1 text-sm">
+          <!-- Greeting -->
+          <div class="flex gap-2">
+            <div class="w-6 h-6 rounded-full bg-black text-apple-gold flex items-center justify-center flex-shrink-0 text-[10px]">🐯</div>
+            <div class="bg-white border border-apple-border p-3 rounded-2xl rounded-tl-none apple-shadow max-w-[85%] text-apple-text leading-relaxed">
+              สวัสดีค่ะ! มีนพร้อมวิเคราะห์การเงินของคุณและแฟนนะคะ 💛<br>
+              ลองถามเกี่ยวกับ <strong>ภาษี</strong>, <strong>สัดส่วนรายจ่าย</strong> หรือ <strong>เงินออม</strong> ได้เลยค่ะ
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="aiChatInput" placeholder="ถามมีนได้เลยค่ะ..." onkeydown="handleChatKey(event)"
+            class="flex-1 border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+          <button onclick="sendChatMessage()"
+            class="bg-black text-apple-gold px-4 py-2 rounded-xl text-sm font-bold hover:opacity-80 transition">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== MODAL: TRANSACTION ===== -->
+  <div id="modalTransaction"
+    class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md apple-shadow-lg">
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-5">
+          <h3 id="modalTitle" class="font-bold text-apple-text text-lg">บันทึกรายรับใหม่</h3>
+          <button onclick="closeTransactionModal()" class="text-apple-secondary hover:text-apple-text transition">
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
+        <form id="frmTransaction" onsubmit="saveTransaction(event)" class="space-y-3">
+          <input type="hidden" id="txtId">
+          <input type="hidden" id="systemFlowType">
+
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">วันที่</label>
+            <input type="date" id="txtDate" required
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+          </div>
+          <div>
+            <label id="lblFormTypeLabel" class="text-xs text-apple-secondary font-medium block mb-1">ประเภทรายรับ</label>
+            <select id="selType" onchange="toggleFormInputs()"
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue"></select>
+          </div>
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">ผู้ดำเนินการ</label>
+            <select id="selUser"
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+              <option value="user">คุณ (You)</option>
+              <option value="partner">แฟน (Partner)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">รายละเอียด</label>
+            <input type="text" id="txtDesc" required
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+          </div>
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">หมวดหมู่</label>
+            <select id="selCategory"
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue"></select>
+          </div>
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">จำนวนเงิน (บาท)</label>
+            <input type="number" id="txtAmount" min="0" step="0.01" required
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+          </div>
+          <div id="divTaxField"
+            class="hidden flex items-center gap-2 bg-orange-50 rounded-xl p-3 border border-orange-200">
+            <input type="checkbox" id="chkWithholdingTax" class="w-4 h-4 rounded text-apple-orange cursor-pointer">
+            <label for="chkWithholdingTax" class="text-xs text-apple-text font-medium cursor-pointer">
+              ถูกหักภาษี ณ ที่จ่าย 3% (Withholding Tax)
+            </label>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="button" onclick="closeTransactionModal()"
+              class="flex-1 border border-apple-border text-apple-secondary rounded-xl py-2.5 text-sm font-semibold hover:bg-gray-50 transition">
+              ยกเลิก
+            </button>
+            <button type="submit"
+              class="flex-1 bg-apple-blue text-white rounded-xl py-2.5 text-sm font-semibold hover:opacity-90 transition">
+              บันทึก
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: BILL ===== -->
+  <div id="modalBill"
+    class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md apple-shadow-lg">
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-bold text-apple-text text-lg">เพิ่มบิลใหม่</h3>
+          <button onclick="closeBillModal()" class="text-apple-secondary hover:text-apple-text transition">
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
+        <form id="frmBill" onsubmit="saveBill(event)" class="space-y-3">
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">รายละเอียดบิล</label>
+            <input type="text" id="txtBillDesc" required
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+          </div>
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">จำนวนเงิน (บาท)</label>
+            <input type="number" id="txtBillAmount" min="0" step="0.01" required
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+          </div>
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">ผู้รับผิดชอบจ่าย</label>
+            <select id="selBillPayer"
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+              <option value="user">คุณ (You)</option>
+              <option value="partner">แฟน (Partner)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-apple-secondary font-medium block mb-1">หมวดหมู่</label>
+            <select id="selBillCategory"
+              class="w-full border border-apple-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
+              <option>ที่อยู่อาศัยและค่าบิล</option>
+              <option>การเดินทางและขนส่ง</option>
+              <option>ช้อปปิ้งและความบันเทิง</option>
+              <option>อาหารและเครื่องดื่ม</option>
+              <option>การลงทุนและเงินออม</option>
+              <option>อื่นๆ</option>
+            </select>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="button" onclick="closeBillModal()"
+              class="flex-1 border border-apple-border text-apple-secondary rounded-xl py-2.5 text-sm font-semibold hover:bg-gray-50 transition">
+              ยกเลิก
+            </button>
+            <button type="submit"
+              class="flex-1 bg-apple-blue text-white rounded-xl py-2.5 text-sm font-semibold hover:opacity-90 transition">
+              เพิ่มบิล
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: CONFIRM DELETE ===== -->
+  <div id="modalConfirm"
+    class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs apple-shadow-lg p-6 text-center">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-apple-pink flex items-center justify-center mx-auto mb-4 text-xl">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h3 class="font-bold text-apple-text mb-2">ยืนยันการลบ?</h3>
+      <p class="text-sm text-apple-secondary mb-5">รายการนี้จะถูกลบออกจากระบบถาวรค่ะ</p>
+      <div class="flex gap-2">
+        <button onclick="closeConfirmModal()"
+          class="flex-1 border border-apple-border text-apple-secondary rounded-xl py-2.5 text-sm font-semibold hover:bg-gray-50 transition">
+          ยกเลิก
+        </button>
+        <button id="btnConfirmDelete"
+          class="flex-1 bg-apple-pink text-white rounded-xl py-2.5 text-sm font-semibold hover:opacity-90 transition">
+          ลบเลย
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: ALERT ===== -->
+  <div id="modalAlert"
+    class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs apple-shadow-lg p-6 text-center">
+      <div id="alertIconContainer"
+        class="w-12 h-12 rounded-full bg-blue-100 text-apple-blue flex items-center justify-center mx-auto mb-4 text-xl">
+        <i class="fa-solid fa-circle-info"></i>
+      </div>
+      <h3 id="alertTitle" class="font-bold text-apple-text mb-2">แจ้งเตือน</h3>
+      <p id="alertMessage" class="text-sm text-apple-secondary mb-5"></p>
+      <button onclick="closeAlertModal()"
+        class="w-full bg-black text-apple-gold rounded-xl py-2.5 text-sm font-semibold hover:opacity-80 transition">
+        รับทราบ
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== SCRIPTS ===== -->
+  <script src="js.js"></script>
+
+</body>
+</html>
